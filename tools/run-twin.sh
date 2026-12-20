@@ -42,7 +42,6 @@ done
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 [[ -d node_modules ]] || { echo "node_modules missing: run 'npm install' in $root first (see README)" >&2; exit 1; }
-python3 -c "import numpy" 2>/dev/null || { echo "python3 with numpy is required" >&2; exit 1; }
 
 slug="$(printf '%s' "$(basename "$data")" | tr -c 'A-Za-z0-9._-' '_')"
 [[ -n "$slug" && "$slug" != "." && "$slug" != ".." ]] || { echo "can't derive an output name from $data" >&2; exit 1; }

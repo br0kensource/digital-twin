@@ -4,7 +4,9 @@ import type { TwinJsonName } from "../src/common/prepTypes";
 
 export const appRoot = path.resolve(__dirname, "..");
 export const prepDir = path.join(appRoot, "prep");
-export const bundleDir = path.resolve(appRoot, "..", "examples", "example_1");
+/** Folder holding example_1/, example_2/ (synth-facility bundles). Override with B12_EXAMPLES_DIR. */
+export const examplesDir = path.resolve(process.env.B12_EXAMPLES_DIR ?? path.join(appRoot, "..", "examples"));
+export const bundleDir = path.join(examplesDir, "example_1");
 
 /** Read prep/<tag>/<name>.json (run `npm run prep` first). */
 export function prepJson<T = any>(tag: string, name: TwinJsonName): T {

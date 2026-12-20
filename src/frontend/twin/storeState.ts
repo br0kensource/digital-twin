@@ -1,7 +1,7 @@
 /* Pure twin state (no iTwin runtime imports) so it can be unit tested. */
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { TwinJsonMap } from "../../common/prepTypes";
-import type { ApprovalLog, SnapshotInfo, TwinView } from "../../common/TwinIpc";
+import type { ApprovalLog, DataFolderState, SnapshotInfo, TwinView } from "../../common/TwinIpc";
 import { DEFAULT_LAYERS, type LayerKey } from "./lib/layers";
 import type { PlanGrid } from "./lib/planGrid";
 import type { PointSet } from "./lib/points";
@@ -49,6 +49,8 @@ export interface TwinState {
   route: RouteState;
   /** Preferred view; falls back to "snapshot" where no aggregate exists (see lib/aggregate effectiveView). */
   view: TwinView;
+  /** Which data folder is shown, and any build in progress (File → Open data folder…). */
+  dataFolder?: DataFolderState;
 }
 
 export function initialTwinState(): TwinState {

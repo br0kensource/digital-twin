@@ -1,7 +1,7 @@
 import type { SnapshotDb } from "@itwin/core-backend";
 import type { Id64String } from "@itwin/core-bentley";
 import { Code, type GeometricElement3dProps, type GeometryStreamProps } from "@itwin/core-common";
-import { photoBlobName, TWIN_BLOB_NS, type PhotoKind } from "../../src/common/prepTypes";
+import { photoBlobName, TWIN_BLOB_NS, type PhotoKind } from "../../common/prepTypes";
 import * as G from "./geometry";
 import type { PrepSnapshot } from "./prep";
 import type { CategoryName, TwinStructure } from "./structure";

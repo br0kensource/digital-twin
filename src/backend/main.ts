@@ -18,7 +18,7 @@ import { AppLoggerCategory } from "../common/LoggerCategory";
 import { channelName, viewerRpcs } from "../common/ViewerConfig";
 import { appInfo } from "./AppInfo";
 import { installOfflineAuthStubs, installOfflineGuard } from "./offlineGuard";
-import TwinHandler from "./TwinHandler";
+import TwinHandler, { chooseDataFolder, dataFolders, startDataFolders } from "./TwinHandler";
 import ViewerHandler from "./ViewerHandler";
 
 dotenvFlow.config();
@@ -51,6 +51,11 @@ const viewerMain = async () => {
 
   Presentation.initialize();
 
+  // survey data: env overrides, else the last data folder opened from File → Open data folder…
+  const folders = startDataFolders(app.getPath("userData"));
+  app.on("before-quit", () => folders.dispose());
+  void folders.restore();
+
   await ElectronHost.openMainWindow({
     width: 1280,
     height: 800,
@@ -82,12 +87,19 @@ const createMenu = () => {
       label: "File",
       submenu: [
         {
-          id: "open-menu-item",
-          label: "Open",
+          id: "open-data-folder-menu-item",
+          label: "Open data folder…",
           click: () => {
-            IpcHost.send(channelName, "open");
+            void chooseDataFolder();
           },
           accelerator: "CommandOrControl+O",
+        },
+        {
+          id: "rebuild-data-folder-menu-item",
+          label: "Rebuild twin from data folder",
+          click: () => {
+            if (dataFolders && !dataFolders.busy) void dataFolders.rebuild();
+          },
         },
         { type: "separator" },
         isMac

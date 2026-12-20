@@ -1,6 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
-import { TWIN_JSON_NAMES, type TwinJsonMap, type TwinJsonName } from "../../src/common/prepTypes";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { TWIN_JSON_NAMES, type TwinJsonMap, type TwinJsonName } from "../../common/prepTypes";
 
 export type PrepSnapshot = TwinJsonMap & {
   dir: string;

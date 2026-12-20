@@ -2,7 +2,7 @@ import { Viewer } from "@itwin/desktop-viewer-react";
 import { useEffect, useMemo, useRef } from "react";
 
 import { facilityLabel, type PrepMeta } from "../../common/prepTypes";
-import type { ApprovalStatus, SnapshotInfo, TwinView } from "../../common/TwinIpc";
+import type { ApprovalStatus, DataFolderState, SnapshotInfo, TwinView } from "../../common/TwinIpc";
 import { viewerRpcs } from "../../common/ViewerConfig";
 import { unifiedSelectionStorage } from "../../selectionStorage";
 import { activeBimPath, effectiveView, tagList, viewStatus } from "./lib/aggregate";
@@ -93,11 +93,49 @@ function SnapshotStrip({ snapshots, current }: { snapshots: SnapshotInfo[]; curr
 function ViewToggle({ current, view }: { current?: SnapshotInfo; view: TwinView }) {
   const shown = effectiveView(current, view);
   const can = !!current?.aggregateBimPath;
-  const why = !current ? "" : can ? `All surveys up to ${current.tag} combined` : current.version <= 1 ? `${current.tag} is the first survey, so there is nothing to aggregate` : "No aggregate was built for this snapshot (rebuild with tools/run-twin.sh)";
+  const why = !current ? "" : can ? `All surveys up to ${current.tag} combined` : current.version <= 1 ? `${current.tag} is the first survey, so there is nothing to aggregate` : "No aggregate was built for this snapshot (File → Rebuild twin from data folder)";
   return (
     <div className="b12-seg b12-viewseg" role="group" aria-label="View">
       <button className={shown === "snapshot" ? "on" : ""} onClick={() => twinStore.setView("snapshot")} title="Only this survey's data">Snapshot</button>
       <button className={shown === "aggregate" ? "on" : ""} disabled={!can} onClick={() => twinStore.setView("aggregate")} title={why}>Aggregate</button>
+    </div>
+  );
+}
+
+/** Covers the viewer while a data folder is prepared and built (File → Open data folder…). */
+function BuildOverlay({ building }: { building: NonNullable<DataFolderState["building"]> }) {
+  const pct = building.total ? Math.round((100 * building.done) / building.total) : 0;
+  return (
+    <div className="b12-build" role="status" aria-live="polite">
+      <div className="b12-build-card">
+        <h2>Building the twin</h2>
+        <p className="b12-build-folder" title={building.folder}>{building.folder}</p>
+        <div className="b12-build-bar"><div style={{ width: `${pct}%` }} /></div>
+        <p>{building.message} · {pct}%</p>
+        <p className="b12-build-note">Every survey becomes its own snapshot, plus combined views. This can take a minute or two for a large dataset. Building only reads the data folder.</p>
+      </div>
+    </div>
+  );
+}
+
+function DataFolderError({ error }: { error: NonNullable<DataFolderState["error"]> }) {
+  return (
+    <div className="b12-banner bad" role="alert">
+      Could not open <b>{error.folder}</b>: {error.message}{" "}
+      <button className="b12-link" onClick={() => void twinStore.openDataFolder()}>Choose another folder</button>{" · "}
+      <button className="b12-link" onClick={() => void twinStore.dismissDataFolderError()}>Dismiss</button>
+    </div>
+  );
+}
+
+function EmptyState({ dataFolder }: { dataFolder?: DataFolderState }) {
+  if (dataFolder?.building) return null;
+  return (
+    <div className="b12-empty">
+      <h2>Open survey data</h2>
+      <p>Choose a survey data folder to build the twin. It is the folder that contains <code>dataset.json</code> and a <code>snapshots</code> folder (for example <code>example_1</code>).</p>
+      <button className="b12-primary" onClick={() => void twinStore.openDataFolder()}>Open data folder…</button>
+      <p className="b12-empty-note">You can also use File → Open data folder… (Ctrl+O) at any time. The app reopens the last folder next time it starts.</p>
     </div>
   );
 }
@@ -112,6 +150,7 @@ export const TwinRoute = () => {
   const uiProviders = useMemo(() => [...standardUiProviders(), new TwinWidgetsProvider()], []);
   // stable props: a new object here makes the Viewer reload its view (camera jumps back) on every store update
   const viewportOptions = useMemo(() => ({ viewState: loadOfflineView }), []);
+  const dataFolder = useTwin((s) => s.dataFolder);
 
   useEffect(() => {
     void twinStore.init();
@@ -128,7 +167,12 @@ export const TwinRoute = () => {
         <span className="b12-badge" title={notice ?? "Procedurally generated. Not real facility or radiation data."}>SYNTHETIC DATA</span>
         <ViewToggle current={current} view={view} />
         <SnapshotStrip snapshots={snapshots} current={current} />
+        <button className="b12-open" onClick={() => void twinStore.openDataFolder()} disabled={!!dataFolder?.building}
+          title={dataFolder ? `Showing ${dataFolder.folder}. Open another survey data folder (Ctrl+O)` : "Open a survey data folder (Ctrl+O)"}>
+          Open data folder…
+        </button>
       </header>
+      {dataFolder?.error && <DataFolderError error={dataFolder.error} />}
       {current && <Banner current={current} snapshots={snapshots} view={view} meta={meta} />}
       <main className="b12-viewer">
         {current ? (
@@ -144,8 +188,9 @@ export const TwinRoute = () => {
             selectionStorage={unifiedSelectionStorage}
           />
         ) : (
-          <div className="b12-empty">No snapshots found. Run <code>npm run twin:build</code> or <code>bash tools/run-twin.sh &lt;data folder&gt;</code>.</div>
+          <EmptyState dataFolder={dataFolder} />
         )}
+        {dataFolder?.building && <BuildOverlay building={dataFolder.building} />}
       </main>
     </div>
   );

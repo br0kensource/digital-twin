@@ -8,7 +8,7 @@ import { appRoot, launchApp, waitForView, shot, showWidget, setLayers, standardV
 
 /** Temp bundle with just what the app writes/reads beside the .bim files (never touches the real bundle). */
 function tempBundle() {
-  const src = path.resolve(appRoot, "..", "examples", "example_1"), dst = fs.mkdtempSync(path.join(os.tmpdir(), "b12-bundle-"));
+  const src = path.join(path.resolve(process.env.B12_EXAMPLES_DIR ?? path.join(appRoot, "..", "examples")), "example_1"), dst = fs.mkdtempSync(path.join(os.tmpdir(), "b12-bundle-"));
   fs.copyFileSync(path.join(src, "dataset.json"), path.join(dst, "dataset.json"));
   for (const tag of fs.readdirSync(path.join(src, "snapshots"))) {
     fs.mkdirSync(path.join(dst, "snapshots", tag), { recursive: true });
