@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DecomTwin (dtw): snapshot digital twin of B12 Level G (Group A, ENGM001 MDDP).
+  SYNTHETIC DATA ONLY. Each survey snapshot becomes one immutable SnapshotDb that uses this schema.
+-->
+<ECSchema schemaName="DecomTwin" alias="dtw" version="01.00.00" displayLabel="Decommissioning Twin"
+          description="Refreshable snapshot digital twin of a facility under decommissioning (synthetic demo)."
+          xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2">
+  <ECSchemaReference name="BisCore" version="01.00.00" alias="bis"/>
+
+  <ECEntityClass typeName="Room" displayLabel="Room" description="A surveyed room (spatial location).">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="TwinId" typeName="string" displayLabel="Twin ID"/>
+    <ECProperty propertyName="RoomType" typeName="string" displayLabel="Room type"/>
+    <ECProperty propertyName="Level" typeName="string" displayLabel="Level"/>
+    <ECProperty propertyName="Accessible" typeName="boolean" displayLabel="Accessible"/>
+    <ECProperty propertyName="SurfaceSeenPct" typeName="double" displayLabel="Surface seen (%)"/>
+    <ECProperty propertyName="PlanSeenPct" typeName="double" displayLabel="Floor plan seen (%)"/>
+    <ECProperty propertyName="DoseCoveredPct" typeName="double" displayLabel="Dose covered (%)"/>
+    <ECProperty propertyName="VentZone" typeName="string" displayLabel="Ventilation zone"/>
+    <ECProperty propertyName="Pressure_Pa" typeName="double" displayLabel="Pressure (Pa)"/>
+    <ECProperty propertyName="MaxDose_uSvh" typeName="double" displayLabel="Max measured dose (µSv/h)"/>
+    <ECProperty propertyName="MedianDose_uSvh" typeName="double" displayLabel="Median measured dose (µSv/h)"/>
+    <ECProperty propertyName="DdTermId" typeName="string" displayLabel="Data dictionary term"/>
+    <ECProperty propertyName="NdaDdId" typeName="string" displayLabel="NDA DD id"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="Asset" displayLabel="Asset" description="A physical asset present in this snapshot.">
+    <BaseClass>bis:PhysicalElement</BaseClass>
+    <ECProperty propertyName="TwinId" typeName="string" displayLabel="Twin ID"/>
+    <ECProperty propertyName="AssetType" typeName="string" displayLabel="Asset type"/>
+    <ECProperty propertyName="Material" typeName="string" displayLabel="Material"/>
+    <ECProperty propertyName="ValidFromVersion" typeName="int" displayLabel="Valid from snapshot"/>
+    <ECProperty propertyName="ValidToVersion" typeName="int" displayLabel="Valid to snapshot (excl.)"/>
+    <ECProperty propertyName="SurfaceSeenPct" typeName="double" displayLabel="Surface seen (%)"/>
+    <ECProperty propertyName="MaxDoseNearby_uSvh" typeName="double" displayLabel="Max dose nearby (µSv/h)"/>
+    <ECProperty propertyName="GaOffset_m" typeName="double" displayLabel="GA drawing offset (m)"/>
+    <ECProperty propertyName="LegacyTags" typeName="string" displayLabel="Legacy tags (confidence)"/>
+    <ECProperty propertyName="DdTermId" typeName="string" displayLabel="Data dictionary term"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="DoseReading" displayLabel="Dose reading" description="One measured robot dose-rate reading.">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="ReadingId" typeName="string" displayLabel="Reading ID"/>
+    <ECProperty propertyName="Value_uSvh" typeName="double" displayLabel="Dose rate (µSv/h)"/>
+    <ECProperty propertyName="Uncertainty_uSvh_k1" typeName="double" displayLabel="Uncertainty (µSv/h, k=1)"/>
+    <ECProperty propertyName="Timestamp" typeName="string" displayLabel="Timestamp"/>
+    <ECProperty propertyName="DetectorHeight_m" typeName="double" displayLabel="Detector height (m)"/>
+    <ECProperty propertyName="InstrumentId" typeName="string" displayLabel="Instrument"/>
+    <ECProperty propertyName="CalibrationCert" typeName="string" displayLabel="Calibration certificate"/>
+    <ECProperty propertyName="Flags" typeName="string" displayLabel="Flags"/>
+    <ECProperty propertyName="Dwell" typeName="boolean" displayLabel="Dwell + spectrum"/>
+    <ECProperty propertyName="Nuclides" typeName="string" displayLabel="Nuclides identified"/>
+    <ECProperty propertyName="IdConfidence" typeName="string" displayLabel="ID confidence"/>
+    <ECProperty propertyName="NearestAssetCode" typeName="string" displayLabel="Nearest asset"/>
+    <ECProperty propertyName="RoomCode" typeName="string" displayLabel="Room"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="Swab" displayLabel="Swab" description="Laboratory smear/swab sample.">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="SwabId" typeName="string" displayLabel="Swab ID"/>
+    <ECProperty propertyName="Surface" typeName="string" displayLabel="Surface"/>
+    <ECProperty propertyName="Area_cm2" typeName="double" displayLabel="Area (cm²)"/>
+    <ECProperty propertyName="DetectedSummary" typeName="string" displayLabel="Detected above MDA"/>
+    <ECProperty propertyName="MaxActivity_Bq" typeName="double" displayLabel="Max activity (Bq)"/>
+    <ECProperty propertyName="Lab" typeName="string" displayLabel="Laboratory"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="AirSample" displayLabel="Air sample" description="Air sampler result.">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="SampleId" typeName="string" displayLabel="Sample ID"/>
+    <ECProperty propertyName="SamplerId" typeName="string" displayLabel="Sampler"/>
+    <ECProperty propertyName="Type" typeName="string" displayLabel="Sampler type"/>
+    <ECProperty propertyName="Volume_m3" typeName="double" displayLabel="Volume sampled (m³)"/>
+    <ECProperty propertyName="DetectedSummary" typeName="string" displayLabel="Detected above MDA"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="PhotoStation" displayLabel="Photo station" description="Camera pose with visual, gamma and thermal frames.">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="PhotoId" typeName="string" displayLabel="Photo ID"/>
+    <ECProperty propertyName="Yaw_deg" typeName="double" displayLabel="Yaw (°)"/>
+    <ECProperty propertyName="Hfov_deg" typeName="double" displayLabel="Horizontal FOV (°)"/>
+    <ECProperty propertyName="RgbFile" typeName="string" displayLabel="Visual frame"/>
+    <ECProperty propertyName="GammaFile" typeName="string" displayLabel="Gamma frame"/>
+    <ECProperty propertyName="ThermalFile" typeName="string" displayLabel="Thermal frame"/>
+    <ECProperty propertyName="AssetTwinIds" typeName="string" displayLabel="Assets in view"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="DoorOpening" displayLabel="Door opening" description="Opening inferred from a gap in LiDAR wall points.">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="Rooms" typeName="string" displayLabel="Connects rooms"/>
+    <ECProperty propertyName="Source" typeName="string" displayLabel="Source"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="OverlayShape" displayLabel="Overlay shape" description="GA drawing outline, blind spot or robot trajectory.">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="Kind" typeName="string" displayLabel="Kind"/>
+    <ECProperty propertyName="Label" typeName="string" displayLabel="Label"/>
+    <ECProperty propertyName="Source" typeName="string" displayLabel="Source"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="RemovedAssetGhost" displayLabel="Removed asset" description="Outline of an asset removed before this snapshot (not a dtw:Asset).">
+    <BaseClass>bis:SpatialLocationElement</BaseClass>
+    <ECProperty propertyName="TwinId" typeName="string" displayLabel="Twin ID"/>
+    <ECProperty propertyName="AssetCode" typeName="string" displayLabel="Asset code"/>
+    <ECProperty propertyName="RemovedInVersion" typeName="int" displayLabel="Removed in snapshot"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="LegacyRecord" displayLabel="Legacy record" description="Historical record linked to rooms/assets.">
+    <BaseClass>bis:InformationRecordElement</BaseClass>
+    <ECProperty propertyName="RecordId" typeName="string" displayLabel="Record ID"/>
+    <ECProperty propertyName="Kind" typeName="string" displayLabel="Kind"/>
+    <ECProperty propertyName="Date" typeName="string" displayLabel="Date"/>
+    <ECProperty propertyName="Reliability" typeName="string" displayLabel="Reliability"/>
+    <ECProperty propertyName="LegacyReferences" typeName="string" displayLabel="Legacy references"/>
+    <ECProperty propertyName="Text" typeName="string" displayLabel="Text"/>
+  </ECEntityClass>
+
+  <ECEntityClass typeName="SurveyDocument" displayLabel="Document" description="GA drawing or work permit.">
+    <BaseClass>bis:InformationRecordElement</BaseClass>
+    <ECProperty propertyName="DocId" typeName="string" displayLabel="Document ID"/>
+    <ECProperty propertyName="DocKind" typeName="string" displayLabel="Kind"/>
+    <ECProperty propertyName="Number" typeName="string" displayLabel="Drawing / permit no."/>
+    <ECProperty propertyName="Revision" typeName="string" displayLabel="Revision"/>
+    <ECProperty propertyName="Date" typeName="string" displayLabel="Date"/>
+    <ECProperty propertyName="Content" typeName="string" displayLabel="Content"/>
+  </ECEntityClass>
+
+  <ECRelationshipClass typeName="RefersTo" strength="referencing" modifier="None" displayLabel="Refers to"
+                       description="A record or document refers to a room, asset or removed asset.">
+    <BaseClass>bis:ElementRefersToElements</BaseClass>
+    <Source multiplicity="(0..*)" roleLabel="refers to" polymorphic="true">
+      <Class class="bis:Element"/>
+    </Source>
+    <Target multiplicity="(0..*)" roleLabel="is referred to by" polymorphic="true">
+      <Class class="bis:Element"/>
+    </Target>
+  </ECRelationshipClass>
+</ECSchema>

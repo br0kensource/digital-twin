@@ -1,0 +1,51 @@
+.b12-root { display: flex; flex-direction: column; height: 100%; width: 100%; }
+.b12-bar {
+  display: flex; align-items: center; gap: 12px; padding: 6px 12px; flex: 0 0 auto; min-width: 0;
+  background: #0d1319; border-bottom: 1px solid #1f2a36; color: #e8eef5; font-size: 13px;
+}
+.b12-title {
+  font-weight: 600; letter-spacing: .02em; white-space: nowrap; flex: 0 0 auto; max-width: 34ch;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.b12-badge {
+  background: #b4232a; color: #fff; font-weight: 700; font-size: 11px; letter-spacing: .08em; white-space: nowrap; flex: 0 0 auto;
+  padding: 3px 8px; border-radius: 4px; cursor: help;
+}
+.b12-viewseg {
+  display: flex; flex: 0 0 auto; border: 1px solid #2b3a4c; border-radius: 6px; overflow: hidden;
+  button {
+    background: #141c25; color: #c9d4e0; border: 0; padding: 4px 10px; cursor: pointer; font: inherit; white-space: nowrap;
+    &.on { background: #0f766e; color: #fff; }
+    &:disabled { color: #5d6b7c; cursor: not-allowed; }
+  }
+}
+/* Many snapshots: scroll sideways inside the bar instead of overflowing the window. */
+.b12-snaps {
+  display: flex; gap: 6px; margin-left: auto; min-width: 0; flex: 0 1 auto; overflow-x: auto; overflow-y: hidden;
+  padding: 0 2px 3px; scrollbar-width: thin; scrollbar-color: #2b3a4c transparent;
+  &::-webkit-scrollbar { height: 6px; }
+  &::-webkit-scrollbar-thumb { background: #2b3a4c; border-radius: 3px; }
+}
+.b12-snap {
+  display: flex; align-items: center; gap: 6px; background: #141c25; color: #c9d4e0; flex: 0 0 auto; white-space: nowrap;
+  border: 1px solid #263445; border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit;
+  &.on { border-color: #2dd4bf; color: #fff; }
+  .v { font-family: ui-monospace, monospace; }
+}
+.b12-pill {
+  font-size: 10.5px; padding: 1px 7px; border-radius: 10px; font-weight: 600;
+  &.ok { background: #14532d; color: #86efac; }
+  &.bad { background: #5b1a1d; color: #fca5a5; }
+  &.pend { background: #5a3d0c; color: #fcd34d; }
+  &.grey { background: #2a3441; color: #a9b6c6; }
+  &.info { background: #0c3b5a; color: #7dd3fc; }
+}
+.b12-banner {
+  flex: 0 0 auto; padding: 6px 12px; font-size: 13px;
+  &.pend { background: #3d2a06; color: #fde68a; border-bottom: 1px solid #6b4a0d; }
+  &.bad { background: #3f1013; color: #fecaca; border-bottom: 1px solid #7f1d1d; }
+  &.info { background: #0c2a3d; color: #bae6fd; border-bottom: 1px solid #12476b; }
+}
+.b12-link { background: none; border: 0; color: #7dd3fc; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+.b12-viewer { flex: 1 1 auto; position: relative; min-height: 0; }
+.b12-empty { padding: 24px; color: #c9d4e0; }
