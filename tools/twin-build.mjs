@@ -30,7 +30,7 @@ for (const f of ["dataset.json", "snapshots"]) {
   if (!fs.existsSync(path.join(bundle, f))) { console.error(`${bundle} is not a survey bundle: ${f} missing`); process.exit(2); }
 }
 
-// Reset: only generated snapshot outputs are removed (prep/ also holds prep_bundle.py and its tests).
+// Reset: only generated snapshot outputs are removed (prep/ also holds the reference prep_bundle.py and its tests).
 const clean = (dir, re) => {
   if (!fs.existsSync(dir)) return;
   for (const f of fs.readdirSync(dir)) if (re.test(f)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
@@ -43,6 +43,7 @@ const run = (cmd, args) => {
   const r = spawnSync(cmd, args, { cwd: root, stdio: "inherit" });
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
-run("python3", ["prep/prep_bundle.py", bundle, prepDir, "--name", name]);
-run(process.execPath, [path.join(root, "node_modules", "tsx", "dist", "cli.mjs"), "tools/build-imodel.ts", "--prep", prepDir, "--out", imodelsDir]);
+const tsx = path.join(root, "node_modules", "tsx", "dist", "cli.mjs");
+run(process.execPath, [tsx, "tools/prep.ts", bundle, prepDir, "--name", name]);   // TypeScript prep (no Python needed)
+run(process.execPath, [tsx, "tools/build-imodel.ts", "--prep", prepDir, "--out", imodelsDir]);
 console.log(`\nbuilt "${name}" from ${bundle}\n  open with: B12_BUNDLE_DIR=${bundle} B12_IMODELS_DIR=${imodelsDir} npm run electron`);

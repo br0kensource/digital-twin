@@ -2,6 +2,24 @@ import { iTwinChannel } from "@itwin/core-common";
 import type { TwinJsonName } from "./prepTypes";
 
 export const twinChannel = iTwinChannel("b12-twin");
+/** Backend -> frontend push channel: DataFolderState on every change (open / build progress / done / error). */
+export const twinEventChannel = iTwinChannel("b12-twin-events");
+
+/** Which survey data the app shows, and any build of a newly opened data folder. */
+export interface DataFolderState {
+  /** env: B12_BUNDLE_DIR / B12_IMODELS_DIR; opened: File → Open data folder; default: ../examples/example_1 + ./imodels. */
+  source: "env" | "opened" | "default";
+  /** The survey data folder in use (approvals are written beside its snapshots). */
+  folder: string;
+  /** Facility name shown for an opened folder (its folder name). */
+  name?: string;
+  /** Bumped whenever the active snapshots change, so the frontend knows to reload. */
+  generation: number;
+  /** Set while a data folder is being prepared and built. */
+  building?: { folder: string; done: number; total: number; message: string };
+  /** Why the last open/build failed (cleared by the next one). */
+  error?: { folder: string; message: string };
+}
 
 export type ApprovalStatus = "approved" | "rejected" | "pending_review" | "unknown";
 
@@ -59,4 +77,10 @@ export interface TwinIpc {
   getTwinBlob(iModelKey: string, name: string): Promise<Uint8Array | undefined>;
   readApprovals(tag: string): Promise<ApprovalLog>;
   appendApproval(tag: string, decision: ApprovalDecision): Promise<ApprovalLog>;
+  getDataFolderState(): Promise<DataFolderState>;
+  /** Ask for a folder (native dialog) and open it; resolves when the build finishes, fails or is cancelled. */
+  openDataFolder(): Promise<DataFolderState>;
+  /** Rebuild the current data folder from scratch (e.g. after approvals changed what the aggregates contain). */
+  rebuildDataFolder(): Promise<DataFolderState>;
+  dismissDataFolderError(): Promise<DataFolderState>;
 }

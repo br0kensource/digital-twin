@@ -7,8 +7,8 @@ flowchart LR
     D["documents · diffs · dictionary"]
     A["snapshots/v00N/approvals.jsonl<br/>+ approvals.head"]
   end
-  subgraph Prep["(A) Python prep"]
-    P["prep_bundle.py<br/>IDW dose · door detection<br/>GA georeferencing · diff"]
+  subgraph Prep["(A) Prep (TypeScript; Python reference)"]
+    P["src/backend/prep<br/>IDW dose · door detection<br/>GA georeferencing · diff"]
   end
   subgraph Build["(B) iModel builder (Node, @itwin/core-backend)"]
     B["build-imodel.ts<br/>DecomTwin ECSchema<br/>elements + RefersTo + file properties"]
@@ -35,7 +35,7 @@ flowchart LR
 
 **Survey bundle.** Each robot survey produces a snapshot folder: LiDAR points, measured dose readings with k=1 uncertainty, swabs, air samples, photos, coverage, and a manifest bound by SHA-256. Legacy records, the GA drawing, permits and the v001→v002 diff sit beside the snapshots. Ground truth from the generator is never read by the twin.
 
-**(A) Prep — rationalise and register.** `prep_bundle.py` (forked from the MVP pipeline) links everything through shared room and asset UUIDs. It interpolates the measured readings onto a 0.25 m plan grid (log-space IDW, recording distance to the nearest reading), detects door openings from gaps in the LiDAR wall points, and georeferences the legacy GA drawing onto the survey frame. It writes plain per-snapshot JSON plus a voxel-decimated point cloud. This is the "rationalise / register" step of the pipeline in §3.2.
+**(A) Prep — rationalise and register.** The prep (`src/backend/prep/`, a TypeScript port of `prep_bundle.py`, which was forked from the MVP pipeline and is kept as the reference implementation) links everything through shared room and asset UUIDs. It interpolates the measured readings onto a 0.25 m plan grid (log-space IDW, recording distance to the nearest reading), detects door openings from gaps in the LiDAR wall points, and georeferences the legacy GA drawing onto the survey frame. It writes plain per-snapshot JSON plus a voxel-decimated point cloud. This is the "rationalise / register" step of the pipeline in §3.2. Because the prep and the builder are both TypeScript, the app runs them itself: **File → Open data folder…** builds a new data folder in a child process and switches the twin to it (cached per folder, rebuilt when the data or its approvals change).
 
 **(B) Builder — one immutable snapshot per survey.** `build-imodel.ts` creates a fresh `SnapshotDb` for every snapshot. It imports the `DecomTwin` ECSchema, then inserts rooms, assets, dose readings, lab samples, photo stations, door openings, overlays, legacy records and documents as typed elements. `dtw:RefersTo` relationships link records and permits to the objects they describe. Every prep file is stored inside the `.bim` as file properties, which keeps each snapshot self-contained. The file is closed and never written again. A new survey means a new `.bim`. This is the refreshable snapshot of §3.6.
 

@@ -12,14 +12,14 @@ This is a desktop rebuild of the browser MVP (`../twin-mvp`) on **iTwin.js 5.15*
 
 Each robot survey becomes **one immutable `SnapshotDb` file**: `imodels/B12_v001.bim` and `imodels/B12_v002.bim`. This is the report's *refreshable snapshot* (Inception Report §3.2, §3.6):
 
-- **Survey → register:** `prep/prep_bundle.py` rationalises the bundle and links everything through the shared room and asset UUIDs.
+- **Survey → register:** the prep (`src/backend/prep/`, TypeScript) rationalises the bundle and links everything through the shared room and asset UUIDs. It is a port of the original `prep/prep_bundle.py`, which is kept as the reference implementation.
 - **Update layers:** `tools/build-imodel.ts` writes a new `.bim` from scratch. A snapshot is never patched in place.
 - **Approve:** a person signs off in the Review widget. The decision is appended to `<data folder>/snapshots/<v>/approvals.jsonl`, which sits **beside** the snapshot and is never inside it. The log is hash-chained and bound to the manifest SHA-256.
 - **Keep history:** older `.bim` files stay as they are. The app switches between them and shows the v001 → v002 diff.
 
 ## Run it
 
-Needs Node 22+ (tested on Node 26.13 / npm 12.2), Python 3 with numpy, and a Linux, Windows or macOS desktop.
+Needs Node 22+ (tested on Node 26.13 / npm 12.2) and a Linux, Windows or macOS desktop. Python 3 with numpy is only needed for the reference prep and its tests (`npm run test:py`, the parity test).
 
 ```bash
 cd b12-twin
@@ -28,9 +28,19 @@ npm install
 npm install-scripts approve @bentley/imodeljs-native electron esbuild
 npm rebuild @bentley/imodeljs-native electron esbuild
 
-npm run twin:build                         # ../examples/example_1 → prep/v00N/ → imodels/B12_v00N.bim (≈30 s)
+npm run twin:build                         # ../examples/example_1 → prep/v00N/ → imodels/B12_v00N.bim (≈5 s)
 npm run build && npm run electron          # start the desktop app (opens the latest snapshot)
 ```
+
+### Open a data folder from the app
+
+**File → Open data folder…** (Ctrl+O), or the **Open data folder…** button in the top bar, takes a raw survey data folder (the one containing `dataset.json` and `snapshots/`) and builds the twin inside the app. No command line and no Python are needed. A progress card shows each survey being prepared and built. When it finishes, the twin switches to the new data and opens the latest snapshot. example_1 takes about 5 s and example_2 (16 surveys, 31 snapshots with aggregates) about 35 s.
+
+- **Builds are cached** in the app's user-data folder under `twins/<folder name>-<hash>/`, with a fingerprint of the data (dataset, snapshot metadata, approval logs, document index, diffs). Reopening an unchanged folder is instant. The app reopens the last folder when it starts. If approvals changed in the meantime, it rebuilds first, because aggregates leave out rejected surveys. **File → Rebuild twin from data folder** forces a rebuild.
+- **The data folder is only read** by the build. Approvals made in the Review widget are still appended beside its snapshots, as before.
+- A folder that is not survey data gets a plain message saying what is missing, and nothing is built.
+- The build runs in a separate process (`src/backend/twinBuildWorker.ts`), so the window stays responsive.
+- `B12_BUNDLE_DIR` / `B12_IMODELS_DIR` (used by `tools/run-twin.sh` and the tests) still take precedence. With neither set and nothing opened, the app shows `../examples/example_1` with `./imodels`, as before, or an empty page with the Open button.
 
 ### Any other data folder
 
@@ -51,7 +61,8 @@ The facility name in the title bar, Inspector and iModel names comes from `--nam
 |---|---|
 | `npm run twin:build -- [--bundle <dir>] [--out <dir>] [--name <facility>]` | One command from the bundle: clears old snapshot outputs, runs the Python prep, then the iModel builder. `--out` writes `<dir>/prep` and `<dir>/imodels` instead of `prep/` and `imodels/` |
 | `bash tools/run-twin.sh <data folder>` | Reset, build and run the twin on any data folder (see above) |
-| `npm run prep` / `npm run build:imodels -- --prep prep --out imodels` | The two stages separately |
+| `npm run prep` / `npm run build:imodels -- --prep prep --out imodels` | The two stages separately (`npx tsx tools/prep.ts <bundle> <out> [--name N] [--no-aggregate]` for any bundle) |
+| `npm run prep:py` · `npm run prep:compare -- <python_out> <ts_out>` | Reference Python prep, and a value-by-value comparison of two prep outputs |
 | `npm start` | Dev mode (Vite dev server + Electron + DevTools) |
 | `B12_SNAPSHOT=v001 npm run electron` | Open a specific snapshot first |
 | `B12_BUNDLE_DIR=… B12_IMODELS_DIR=…` | Override where approvals and `.bim` files are read from (defaults `../examples/example_1`, `./imodels`) |
@@ -81,7 +92,7 @@ Each survey's `.bim` holds only that survey's data. Where surveys cover a few ro
 - **Data age.** *Layers → Data age* colours each area by the survey its dose data comes from (dark = older), so stale areas are visible. Every reading's Inspector card names its survey.
 - **Approval.** An aggregate has no approval of its own. It counts as approved only when every survey it still draws on is approved *now*. Otherwise the banner lists the pending surveys and the route planner says FOR REVIEW ONLY. Rejected surveys are left out when it is built. A survey rejected after the build makes the aggregate "unknown" until it is rebuilt. Sign-off in the Review widget always applies to the single survey.
 - **Coverage.** Per-survey *surface* coverage can't be combined honestly, so an aggregate reports *floor seen by any survey* and blind spots (floor never seen by any survey) instead.
-- **Built, not merged at runtime.** `prep_bundle.py` writes `prep/<tag>_agg/` for every snapshot after the first, and the builder turns it into `imodels/B12_<tag>_agg.bim`. Every widget, ECSQL query and pick works on it unchanged. This roughly doubles build time (example_2: about 85 s instead of 30 s). `--no-aggregate` on `prep_bundle.py` skips it.
+- **Built, not merged at runtime.** The prep writes `prep/<tag>_agg/` for every snapshot after the first, and the builder turns it into `imodels/B12_<tag>_agg.bim`. Every widget, ECSQL query and pick works on it unchanged. This roughly doubles build time. `--no-aggregate` on `tools/prep.ts` (or `prep_bundle.py`) skips it.
 
 ### Decision support
 - **Route planner** (Route widget + `B12.PickRoute` tool). This is an exact port of the MVP's 8-connected Dijkstra with no corner cutting, comparing the *shortest* and the *lowest-dose* path over the measured dose field. The MVP regression case on v002, entrance (0.6, 12.2) → cabinet C003: the lowest-dose route **cuts transit dose by 69% for 6.7 m of extra walking**. The **Demo** button works on any data: it routes from the robot's entry point to the asset next to the highest reading at least 5 m away. Results on an unapproved snapshot are labelled **FOR REVIEW ONLY**.
@@ -91,6 +102,9 @@ Each survey's `.bim` holds only that survey's data. Where surveys cover a few ro
 ## Design decisions worth defending
 
 - **Measured dose only.** The PLY's ground-truth dose column is never read: the PLY reader keeps only x, y, z, class, room and asset, and `tools/check-honesty.sh` greps for it. Every dose value comes from `dose_readings.csv` via IDW. The `ground_truth/` folder is never read either.
+- **Prep in TypeScript, Python kept as the reference.** The prep was ported from `prep_bundle.py` to TypeScript (`src/backend/prep/`) so the app can build a twin from a data folder without Python. The port copies Python and numpy behaviour where it affects output: rounding (Python `round` vs numpy `round`), float32 comparisons, `np.arange` steps, `np.histogram` edges, CSV parsing and key order. `tests/prep.test.ts` runs both on example_1 and compares every value (`tools/prep-compare.ts`). Two kinds of difference remain, and both are checked one by one:
+  - **IDW ties.** Where two readings are exactly equally far for 8th-nearest place, numpy's `argpartition` picks either one (the choice can even depend on the CPU). The port always takes the earlier reading. This affects 1 dose-field cell in example_1, and 1,302 of 496,000 cells and 3,822 of 3.58 M points in example_2. The comparator checks that each one really is a tie.
+  - **GA georeference rounding.** example_2's GA drawing has an exact 1/12 m-per-pixel scale, so some items land exactly on a `.xxx5` rounding tie. numpy's SVD-based `polyfit` noise rounds these either way. The port solves the line fit exactly (rational arithmetic) and rounds once. 186 values in example_2 differ by one unit in the last decimal. It is also about 2.5× faster (example_2: 14 s vs 37 s).
 - **Each `.bim` is self-contained.** All prep JSON (plan grid, IDW dose grid, coverage, diff, metadata…) is stored verbatim as iModel file properties (namespace `DecomTwin`), and the point cloud and photos are stored as blobs (`DecomTwinBlob`). A `.bim` copied to another machine still opens and shows everything. Only approvals need the bundle.
 - **Immutable snapshots, mutable approvals.** The `.bim` files are never reopened for writing. Approval state lives beside the snapshot in the bundle, exactly as the report describes.
 - **Schema additions beyond the brief:**
@@ -121,14 +135,17 @@ Each survey's `.bim` holds only that survey's data. Where surveys cover a few ro
   - M6 extras (photo viewer modal, GA SVG widget, fly-to-hotspot)
   - the optional ground-truth interpolation-error test
 - **Single level.** Prep does not yet read `registry/levels.csv` geometry, `openings.csv`, `portals.csv`, per-snapshot `route.json` or `spectra/` (present in example_2). Multi-level facilities and local LLM Q&A over records are next steps carried over from the MVP.
-- **Saved layout.** AppUI remembers panel layout per user profile. Delete the Electron user-data folder to reset it.
+- **Saved layout.** AppUI remembers panel layout per user profile. Delete the Electron user-data folder to reset it. The same folder holds the cached builds of opened data folders (`twins/`); deleting that frees the space.
+- **No installer yet.** The app runs from source (`npm run build && npm run electron`). Packaging it (e.g. electron-builder) needs the schema file and the build worker outside the asar archive, because the native iModel library reads the schema from disk.
 
 ## Files
 
 ```
-prep/prep_bundle.py            bundle → prep/<v>/ (JSON, points.bin, photos)      prep/test_prep.py
+src/backend/prep/              bundle → prep/<v>/ (JSON, points.bin, photos)      tests/prep.test.ts, tools/prep.ts
+prep/prep_bundle.py            reference Python prep (same output)                prep/test_prep.py, tools/prep-compare.ts
 schemas/DecomTwin.ecschema.xml custom ECSchema (dtw)
-tools/build-imodel.ts          prep/<v>/ → imodels/B12_<v>.bim (tools/imodel/*)   tools/twin-build.mjs
+src/backend/imodel/            prep/<v>/ → B12_<v>.bim                            tools/build-imodel.ts, tools/twin-build.mjs
+src/backend/dataFolder.ts      File → Open data folder: cached builds, twinBuildWorker.ts child process
 src/backend/                   Electron main, TwinHandler IPC, approvals, offline guard
 src/frontend/twin/             TwinRoute shell, TwinStore, decorators/, tools/, widgets/, lib/ (pure algorithms)
 tests/                         vitest unit + ECSQL tests, tests/e2e Electron tests
