@@ -36,3 +36,4 @@ test-results/
 __pycache__/
 .cache/
 out/
+release/

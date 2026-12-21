@@ -2,6 +2,9 @@
   "name": "b12-twin",
   "version": "5.0.0",
   "private": true,
+  "description": "B12 Snapshot Digital Twin (iTwin.js desktop app)",
+  "author": "ENGM001 Group A",
+  "main": "lib/backend/main.js",
   "dependencies": {
     "@bentley/icons-generic-webfont": "1.0.34",
     "@itwin/appui-abstract": "5.15.1",
@@ -47,7 +50,6 @@
     "@itwin/webgl-compatibility": "5.15.1",
     "cross-env": "7.0.3",
     "dotenv-flow": "3.3.0",
-    "electron": "41.10.7",
     "electron-devtools-installer": "2.2.4",
     "minimist": "1.2.8",
     "npm-run-all": "4.1.5",
@@ -67,6 +69,8 @@
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "4.7.0",
+    "electron": "41.10.7",
+    "electron-builder": "26.18.0",
     "eslint": "9.39.5",
     "eslint-plugin-react": "7.37.5",
     "playwright-core": "1.65.1",
@@ -98,11 +102,46 @@
     "test:py": "python3 -m unittest discover -s prep -v",
     "build:imodels": "tsx tools/build-imodel.ts",
     "twin:build": "node tools/twin-build.mjs",
-    "twin:run": "bash tools/run-twin.sh"
+    "twin:run": "bash tools/run-twin.sh",
+    "dist": "npm run build && electron-builder --publish never"
   },
   "allowScripts": {
     "@bentley/imodeljs-native@5.15.40": true,
     "electron@41.10.7": true,
     "esbuild@0.28.2": true
+  },
+  "build": {
+    "appId": "uk.ac.engm001.b12twin",
+    "productName": "B12 Snapshot Twin",
+    "artifactName": "B12-Snapshot-Twin-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "lib/**/*",
+      "dist/**/*",
+      "schemas/**/*",
+      "package.json"
+    ],
+    "asar": false,
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.education",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Science"
+    }
   }
 }

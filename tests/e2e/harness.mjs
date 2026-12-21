@@ -7,14 +7,16 @@ import { fileURLToPath } from "node:url";
 
 export const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const electronPath = path.join(appRoot, "node_modules", "electron", "dist", "electron");
+// B12_E2E_EXECUTABLE=<packaged app binary> runs the tests against an electron-builder build instead of lib/backend/main.js
+const packagedApp = process.env.B12_E2E_EXECUTABLE;
 
 export async function launchApp({ env = {}, userData: keepUserData } = {}) {
   // Fresh profile each run: AppUI persists widget layout in userData, which would make tests order-dependent.
   // Pass userData to reuse a profile across launches (it is then left for the caller to delete).
   const userData = keepUserData ?? fs.mkdtempSync(path.join(os.tmpdir(), "b12-e2e-"));
   const app = await _electron.launch({
-    executablePath: electronPath,
-    args: [path.join(appRoot, "lib", "backend", "main.js"), "--no-sandbox", `--user-data-dir=${userData}`],
+    executablePath: packagedApp ?? electronPath,
+    args: [...(packagedApp ? [] : [path.join(appRoot, "lib", "backend", "main.js")]), "--no-sandbox", `--user-data-dir=${userData}`],
     cwd: appRoot,
     env: { ...process.env, ...env, NODE_ENV: "production" },
     timeout: 120000,
