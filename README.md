@@ -42,6 +42,12 @@ npm run build && npm run electron          # start the desktop app (opens the la
 - The build runs in a separate process (`src/backend/twinBuildWorker.ts`), so the window stays responsive.
 - `B12_BUNDLE_DIR` / `B12_IMODELS_DIR` (used by `tools/run-twin.sh` and the tests) still take precedence. With neither set and nothing opened, the app shows `../examples/example_1` with `./imodels`, as before, or an empty page with the Open button.
 
+### Download a built app
+
+GitHub Actions (`.github/workflows/build.yml`) builds the app for Windows (portable `.exe`), macOS on Apple Silicon (`.dmg`) and Linux (`.AppImage`) on every push to `main`. To download a build, open the **Actions** tab, select the latest *Build executables* run, and look under **Artifacts**. Pushing a tag such as `v5.0.1` also publishes a GitHub Release with the three files. The builds are not code-signed. On Windows, SmartScreen asks you to confirm with *More info → Run anyway*. On macOS, run `xattr -cr "/Applications/B12 Snapshot Twin.app"` once after copying the app, or the system reports it as damaged. A packaged app contains no survey data, so use **Open data folder…** to load some.
+
+`npm run dist` builds the same package for the platform you are on into `release/`.
+
 ### Any other data folder
 
 The twin takes any data folder in the `synth-facility` format (`dataset.json`, `registry/`, `snapshots/vNNN/`, `diffs/`, `documents/`). One script resets, builds and starts it:
